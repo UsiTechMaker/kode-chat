@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KODE Chat — Connect. Converse. Create.</title>
+  <meta name="description" content="KODE Chat is a private, modern 1-on-1 messaging platform. Connect. Converse. Create." />
+  <meta name="application-name" content="KODE Chat" />
+  <meta name="apple-mobile-web-app-title" content="KODE Chat" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#00B879" />
+  <meta name="msapplication-TileColor" content="#00B879" />
+  <meta property="og:title" content="KODE Chat — Connect. Converse. Create." />
+  <meta property="og:description" content="Private, modern 1-on-1 messaging by @username." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Official Supabase JS v2 SDK (falls back gracefully to Local Demo Mode if offline/unconfigured) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="brand-top-strip" aria-hidden="true"></div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Instant Boot Splash (prevents login screen flash for signed-in users) -->
+  <div id="boot-splash" class="boot-splash" aria-label="Loading KODE Chat">
+    <div class="boot-splash-card">
+      <div class="boot-logo" aria-hidden="true">
+        <svg class="kode-mark" viewBox="0 0 48 48" fill="none">
+          <defs>
+            <linearGradient id="kodeBootGrad" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#00D68F"/>
+              <stop offset="0.55" stop-color="#00B879"/>
+              <stop offset="1" stop-color="#009B65"/>
+            </linearGradient>
+          </defs>
+          <path d="M3 14a10 10 0 0 1 10-10h22a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10H26l-9.5 7.2A1.6 1.6 0 0 1 14 43.9V38h-1A10 10 0 0 1 3 28V14Z" fill="url(#kodeBootGrad)"/>
+          <path d="M17.5 13.5v19M30.5 13.5 19.5 23.8l11 8.7" stroke="#10251D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="boot-title">KODE <span>Chat</span></div>
+      <div class="boot-tagline">Connect. Converse. Create.</div>
+      <div class="boot-bar"><div class="boot-bar-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- AUTHENTICATION VIEW                                                 -->
+  <!-- =================================================================== -->
+  <main id="auth-view" class="auth-shell hidden">
+    <div class="auth-stack">
+    <section class="auth-card">
+      <header class="auth-header">
+        <div class="brand-row">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M3 14a10 10 0 0 1 10-10h22a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10H26l-9.5 7.2A1.6 1.6 0 0 1 14 43.9V38h-1A10 10 0 0 1 3 28V14Z" fill="rgba(16,37,29,0.12)" stroke="rgba(16,37,29,0.85)" stroke-width="1.4"/>
+              <path d="M17.5 13.5v19M30.5 13.5 19.5 23.8l11 8.7" stroke="#10251D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-name">KODE <span>Chat</span></h1>
+            <p class="brand-sub">Connect. Converse. Create.</p>
+          </div>
+        </div>
+        <div class="auth-header-actions">
+          <span id="auth-mode-pill" class="mode-pill mode-demo">Demo Mode</span>
+          <button type="button" id="btn-auth-supabase" class="btn-outline-light">Supabase Setup</button>
+          <button type="button" id="btn-auth-theme-toggle" class="btn-outline-light btn-theme-auth theme-toggle-btn" title="Toggle Light / Dark theme" aria-label="Toggle theme">
+            <svg class="theme-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg class="theme-icon-sun hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Tabs -->
+      <div id="auth-tabs" class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-tab="signin" role="tab" aria-selected="true">Sign In</button>
+        <button type="button" class="auth-tab" data-tab="signup" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <div id="auth-error" class="auth-alert hidden" role="alert" aria-live="assertive"></div>
+
+      <!-- TAB 1: SIGN IN WITH USERNAME/EMAIL + PASSWORD -->
+      <form id="form-signin" class="auth-form" autocomplete="on">
+        <div class="field">
+          <label for="signin-identifier">Username or Email</label>
+          <input id="signin-identifier" type="text" placeholder="e.g. @alex or alex@example.com" required />
+        </div>
+        <div class="field">
+          <label for="signin-password">Password</label>
+          <div class="password-wrap">
+            <input id="signin-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+            <button type="button" class="toggle-pw" data-target="signin-password" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <div class="auth-link-row">
+          <button type="button" id="btn-forgot-password" class="auth-link-btn">Forgot password?</button>
+        </div>
+        <button type="submit" class="btn-primary btn-full">Sign In</button>
+      </form>
+
+      <!-- TAB 2: SIGN UP (NAME, USERNAME, EMAIL, PASSWORD) -->
+      <form id="form-signup" class="auth-form hidden" autocomplete="on">
+        <div class="field-row">
+          <div class="field">
+            <label for="signup-name">Display Name</label>
+            <input id="signup-name" type="text" placeholder="e.g. Sara Khan" maxlength="40" required />
+          </div>
+          <div class="field">
+            <label for="signup-username">Username</label>
+            <div class="prefix-input">
+              <span>@</span>
+              <input id="signup-username" type="text" placeholder="sara_k" maxlength="24" required />
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="signup-email">Email Address</label>
+          <input id="signup-email" type="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="signup-password">Password <small>(min 6 characters)</small></label>
+          <div class="password-wrap">
+            <input id="signup-password" type="password" autocomplete="new-password" placeholder="Create a strong password" minlength="6" required />
+            <button type="button" class="toggle-pw" data-target="signup-password" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Avatar Color</label>
+          <div id="signup-color-picker" class="color-picker"></div>
+        </div>
+        <button type="submit" class="btn-primary btn-full">Create Account</button>
+      </form>
+
+      <!-- FORGOT PASSWORD: REQUEST RESET LINK -->
+      <form id="form-forgot" class="auth-form hidden" autocomplete="on">
+        <div class="auth-form-heading">
+          <h2>Reset your password</h2>
+          <p>Enter the email address on your account and we’ll send you a reset link.</p>
+        </div>
+        <div class="field">
+          <label for="forgot-email">Email Address</label>
+          <input id="forgot-email" type="email" placeholder="you@example.com" required />
+        </div>
+        <button type="submit" class="btn-primary btn-full">Send reset link</button>
+        <button type="button" id="btn-forgot-back" class="btn-ghost btn-full">Back to sign in</button>
+      </form>
+
+      <!-- RESET PASSWORD: CHOOSE A NEW PASSWORD -->
+      <form id="form-reset" class="auth-form hidden" autocomplete="off">
+        <div class="auth-form-heading">
+          <h2>Set a new password</h2>
+          <p>Choose a new password for your KODE Chat account.</p>
+        </div>
+        <div class="field">
+          <label for="reset-password">New password</label>
+          <div class="password-wrap">
+            <input id="reset-password" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required />
+            <button type="button" class="toggle-pw" data-target="reset-password" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="reset-password-confirm">Confirm new password</label>
+          <div class="password-wrap">
+            <input id="reset-password-confirm" type="password" autocomplete="new-password" minlength="6" placeholder="Repeat new password" required />
+            <button type="button" class="toggle-pw" data-target="reset-password-confirm" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary btn-full">Update password</button>
+        <button type="button" id="btn-reset-cancel" class="btn-ghost btn-full">Cancel</button>
+      </form>
+
+      <!-- EMAIL STATUS MESSAGE (confirm email / reset link sent) -->
+      <div id="auth-message" class="auth-message hidden" role="status" aria-live="polite">
+        <div class="auth-message-icon" aria-hidden="true">✉</div>
+        <h2 id="auth-message-title">Check your email</h2>
+        <p id="auth-message-text"></p>
+        <button type="button" id="btn-auth-message-action" class="btn-primary btn-full hidden"></button>
+        <button type="button" id="btn-auth-message-back" class="btn-ghost btn-full">Back to sign in</button>
+      </div>
+
+      <footer id="demo-credentials-note" class="auth-footer">
+        <span><strong>Demo Mode tip:</strong> Sample users <code>@alex</code>, <code>@maya</code>, <code>@sam</code> (password: <code>password123</code>), or create your own account &amp; open a second tab to chat live!</span>
+      </footer>
+    </section>
+
+    <footer class="site-footer">
+      <div class="site-footer-brand">
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="kodeFooterGrad" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#00D68F"/>
+              <stop offset="0.55" stop-color="#00B879"/>
+              <stop offset="1" stop-color="#009B65"/>
+            </linearGradient>
+          </defs>
+          <path d="M3 14a10 10 0 0 1 10-10h22a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10H26l-9.5 7.2A1.6 1.6 0 0 1 14 43.9V38h-1A10 10 0 0 1 3 28V14Z" fill="url(#kodeFooterGrad)"/>
+          <path d="M17.5 13.5v19M30.5 13.5 19.5 23.8l11 8.7" stroke="#10251D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>KODE <strong>Chat</strong></span>
+      </div>
+      <p class="site-footer-slogan">Connect. Converse. Create.</p>
+      <p class="site-footer-copy">&copy; <span id="footer-year">2026</span> KODE Chat. All rights reserved.</p>
+    </footer>
+    </div>
+  </main>
+
+  <!-- =================================================================== -->
+  <!-- MAIN KODE CHAT SHELL                                                -->
+  <!-- =================================================================== -->
+  <div id="app-view" class="app-shell hidden">
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <!-- Brand Bar -->
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <defs>
+              <linearGradient id="kodeSidebarGrad" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#00D68F"/>
+                <stop offset="0.55" stop-color="#00B879"/>
+                <stop offset="1" stop-color="#009B65"/>
+              </linearGradient>
+            </defs>
+            <path d="M3 14a10 10 0 0 1 10-10h22a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10H26l-9.5 7.2A1.6 1.6 0 0 1 14 43.9V38h-1A10 10 0 0 1 3 28V14Z" fill="url(#kodeSidebarGrad)"/>
+            <path d="M17.5 13.5v19M30.5 13.5 19.5 23.8l11 8.7" stroke="#10251D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="sidebar-brand-name">KODE <span>Chat</span></span>
+        <span class="sidebar-brand-tagline">Connect. Converse. Create.</span>
+      </div>
+
+      <!-- Sidebar Header -->
+      <header class="sidebar-header">
+        <button type="button" id="btn-open-profile" class="me-pill" title="Edit Profile & Password">
+          <div id="me-avatar" class="avatar">U</div>
+          <div class="me-meta">
+            <span id="me-name" class="me-name">User</span>
+            <span id="me-username" class="me-username">@user</span>
+          </div>
+        </button>
+
+        <div class="header-icons">
+          <button type="button" id="btn-open-add-chat" class="icon-btn" title="New chat by @username" aria-label="New chat by username">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              <path d="M12 7v6M9 10h6"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-theme-toggle" class="icon-btn theme-toggle-btn" title="Toggle Light / Dark theme" aria-label="Toggle theme">
+            <svg id="icon-moon" class="theme-icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg id="icon-sun" class="theme-icon-sun hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-open-supabase" class="icon-btn" title="Supabase Connection Settings" aria-label="Supabase Settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-logout" class="icon-btn" title="Sign Out" aria-label="Sign Out">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mode Strip -->
+      <div id="sidebar-status-bar" class="sidebar-status-bar">
+        <span id="app-mode-label">Local Demo Mode</span>
+        <button type="button" id="btn-quick-add-banner" class="link-btn-sm">+ Add by @username</button>
+      </div>
+
+      <div id="migration-banner" class="migration-banner hidden">
+        <span>Run <code>supabase_features_migration.sql</code> in Supabase to enable groups, replies, edits, reactions and cloud media.</span>
+        <button type="button" id="btn-migration-dismiss" class="migration-dismiss" aria-label="Dismiss">&times;</button>
+      </div>
+
+      <!-- Sidebar Sections -->
+      <nav class="sidebar-nav" role="tablist" aria-label="Sidebar sections">
+        <button type="button" class="sidebar-nav-btn active" data-sidebar-tab="chats" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>Chats</span>
+          <span id="nav-chats-count" class="nav-count">0</span>
+        </button>
+        <button type="button" class="sidebar-nav-btn" data-sidebar-tab="groups" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span>Groups</span>
+        </button>
+        <button type="button" class="sidebar-nav-btn" data-sidebar-tab="contacts" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span>Contacts</span>
+        </button>
+      </nav>
+
+      <!-- Search Chats -->
+      <div class="sidebar-search">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input id="chat-search-input" type="search" placeholder="Search chats or @username" />
+        </div>
+        <button type="button" id="btn-new-chat" class="new-chat-btn" title="Start a new chat" aria-label="Start a new chat">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            <path d="M12 7v6M9 10h6"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Conversation List -->
+      <div id="conversation-list" class="conversation-list" role="list"></div>
+      <div id="groups-list" class="conversation-list hidden" role="list"></div>
+      <div id="contacts-list" class="conversation-list hidden" role="list"></div>
+
+      <div class="sidebar-utility">
+        <button type="button" id="btn-open-settings" class="sidebar-utility-btn">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+
+      <footer class="sidebar-footer">KODE Chat <span>&middot;</span> Connect. Converse. Create.</footer>
+
+      <!-- Slide-over Settings Drawer -->
+      <section id="settings-drawer" class="drawer hidden" aria-label="Settings">
+        <header class="drawer-header">
+          <button type="button" id="btn-close-settings" class="icon-btn-light" aria-label="Back">&larr;</button>
+          <h2>Settings</h2>
+        </header>
+        <div class="drawer-body">
+          <div class="settings-profile-card">
+            <div id="settings-avatar" class="avatar">U</div>
+            <div class="settings-profile-meta">
+              <strong id="settings-name">User</strong>
+              <span id="settings-username">@user</span>
+            </div>
+            <button type="button" id="btn-settings-edit-profile" class="btn-secondary btn-compact">Edit</button>
+          </div>
+
+          <section class="settings-section">
+            <h3>Appearance</h3>
+            <div class="theme-choice" role="group" aria-label="Theme preference">
+              <button type="button" class="theme-choice-btn" data-theme-choice="light">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="5"/>
+                  <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <span>Light</span>
+              </button>
+              <button type="button" class="theme-choice-btn" data-theme-choice="dark">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <span>Dark</span>
+              </button>
+            </div>
+            <p class="settings-hint">Your theme is saved on this device and restored next time.</p>
+          </section>
+
+          <section class="settings-section">
+            <h3>Connection</h3>
+            <p id="settings-mode-label" class="settings-mode">Local Demo Mode</p>
+            <button type="button" id="btn-settings-supabase" class="btn-secondary btn-full">Supabase Settings</button>
+          </section>
+
+          <section class="settings-section">
+            <h3>Account</h3>
+            <button type="button" id="btn-settings-logout" class="btn-danger btn-full">Sign Out</button>
+          </section>
+
+          <p class="settings-version">KODE Chat &middot; Connect. Converse. Create.</p>
+        </div>
+      </section>
+
+      <!-- Slide-over Profile Drawer -->
+      <section id="profile-drawer" class="drawer hidden" aria-label="Profile Settings">
+        <header class="drawer-header">
+          <button type="button" id="btn-close-profile" class="icon-btn-light" aria-label="Back">&larr;</button>
+          <h2>Profile &amp; Security</h2>
+        </header>
+        <div class="drawer-body">
+          <div class="profile-avatar-preview">
+            <div id="profile-avatar-lg" class="avatar avatar-lg">U</div>
+          </div>
+
+          <form id="form-profile" class="stack-form">
+            <div class="field">
+              <label>Avatar Color</label>
+              <div id="profile-color-picker" class="color-picker"></div>
+            </div>
+            <div class="field">
+              <label for="profile-name">Display Name</label>
+              <input id="profile-name" type="text" maxlength="40" required />
+            </div>
+            <div class="field">
+              <label for="profile-username">Username</label>
+              <div class="prefix-input">
+                <span>@</span>
+                <input id="profile-username" type="text" maxlength="24" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="profile-about">About</label>
+              <input id="profile-about" type="text" maxlength="120" />
+            </div>
+            <button type="submit" class="btn-primary">Save Profile</button>
+          </form>
+
+          <hr class="divider" />
+
+          <form id="form-change-password" class="stack-form">
+            <h3>Change Password</h3>
+            <div class="field">
+              <label for="new-password">New Password</label>
+              <div class="password-wrap">
+                <input id="new-password" type="password" minlength="6" placeholder="Min 6 characters" required />
+                <button type="button" class="toggle-pw" data-target="new-password">Show</button>
+              </div>
+            </div>
+            <button type="submit" class="btn-secondary">Update Password</button>
+          </form>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT CHAT PANE -->
+    <section id="chat-pane" class="chat-pane">
+      <!-- Empty Welcome State -->
+      <div id="chat-empty-state" class="chat-empty">
+        <div class="empty-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              <rect x="9" y="9" width="6" height="5" rx="1"/>
+              <path d="M10.5 9V7.8a1.5 1.5 0 0 1 3 0V9"/>
+            </svg>
+          </div>
+          <h2>Connect. Converse. Create.</h2>
+          <p>Welcome to <strong>KODE Chat</strong> — private conversations and group chats. Find anyone by their unique <code>@username</code> or create a group with your contacts.</p>
+          <button type="button" id="btn-empty-add-chat" class="btn-primary">Add Friend by @username</button>
+          <div class="empty-lock">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span>Private threads &amp; groups • Protected by Supabase RLS</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Conversation -->
+      <div id="chat-active" class="chat-active hidden">
+        <header class="chat-header">
+          <button type="button" id="btn-mobile-back" class="icon-btn mobile-only" aria-label="Back to chats">&larr;</button>
+          <button type="button" id="btn-open-contact-info" class="chat-peer-btn">
+            <div class="avatar-wrap">
+              <div id="peer-avatar" class="avatar">A</div>
+              <span id="peer-presence-dot" class="presence-dot hidden" aria-hidden="true"></span>
+            </div>
+            <div class="peer-meta">
+              <span id="peer-name" class="peer-name">Friend</span>
+              <span id="peer-sub" class="peer-sub">
+                <span id="peer-status-dot" class="status-dot" aria-hidden="true"></span>
+                <span id="peer-status-text">@username</span>
+              </span>
+            </div>
+          </button>
+          <div class="chat-header-actions">
+            <div class="chat-header-badge" title="Only members of this conversation can see these messages">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <span id="chat-scope-label">Private</span>
+            </div>
+          </div>
+        </header>
+
+        <div id="message-list" class="message-list"></div>
+
+        <div id="typing-indicator" class="typing-indicator hidden" aria-live="polite">
+          <span class="typing-bubble" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="typing-text">typing…</span>
+        </div>
+
+        <footer class="composer">
+          <div id="reply-bar" class="composer-context hidden">
+            <div class="composer-context-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>
+              </svg>
+            </div>
+            <div class="composer-context-body">
+              <span id="reply-bar-name" class="composer-context-name">Reply</span>
+              <span id="reply-bar-text" class="composer-context-text"></span>
+            </div>
+            <button type="button" id="btn-cancel-reply" class="icon-btn-sm" aria-label="Cancel reply">&times;</button>
+          </div>
+          <div id="edit-bar" class="composer-context hidden">
+            <div class="composer-context-mark edit" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>
+              </svg>
+            </div>
+            <div class="composer-context-body">
+              <span class="composer-context-name">Editing message</span>
+              <span id="edit-bar-text" class="composer-context-text"></span>
+            </div>
+            <button type="button" id="btn-cancel-edit" class="icon-btn-sm" aria-label="Cancel edit">&times;</button>
+          </div>
+          <div id="attachment-preview" class="attachment-preview hidden" aria-live="polite"></div>
+          <!-- Normal text + mic/send bar -->
+          <div id="composer-normal" class="composer-normal">
+            <button type="button" id="btn-attach" class="icon-btn attach-btn" title="Attach file" aria-label="Attach file">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+              </svg>
+            </button>
+            <input id="attachment-input" type="file" multiple hidden />
+            <div class="emoji-wrap">
+              <button type="button" id="btn-emoji" class="icon-btn" title="Emoji" aria-label="Insert emoji">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                  <line x1="9" y1="9" x2="9.01" y2="9"/>
+                  <line x1="15" y1="9" x2="15.01" y2="9"/>
+                </svg>
+              </button>
+              <div id="emoji-popover" class="emoji-popover hidden" role="menu"></div>
+            </div>
+
+            <textarea id="message-input" rows="1" placeholder="Type a message" aria-label="Type a message"></textarea>
+
+            <button type="button" id="btn-mic" class="send-btn mic-btn" title="Record voice message" aria-label="Record voice message">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="23"/>
+                <line x1="8" y1="23" x2="16" y2="23"/>
+              </svg>
+            </button>
+
+            <button type="button" id="btn-send" class="send-btn hidden" title="Send message" aria-label="Send message">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Voice Recording Bar -->
+          <div id="voice-recording-bar" class="voice-recording-bar hidden">
+            <button type="button" id="btn-cancel-voice" class="icon-btn rec-cancel" title="Cancel recording" aria-label="Cancel voice recording">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6M14 11v6"/>
+              </svg>
+            </button>
+            <div class="rec-indicator">
+              <span class="rec-dot" aria-hidden="true"></span>
+              <span id="rec-timer" class="rec-timer">0:00</span>
+              <span class="rec-label">Recording voice message...</span>
+            </div>
+            <button type="button" id="btn-send-voice" class="send-btn" title="Send voice message" aria-label="Send voice message">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+              </svg>
+            </button>
+          </div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Dedicated mobile navigation -->
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation">
+      <button type="button" class="mobile-nav-btn active" data-mobile-tab="chats">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span>Chats</span>
+        <span id="mobile-chats-count" class="mobile-nav-count hidden">0</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mobile-tab="groups">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span>Groups</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mobile-tab="contacts">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span>Contacts</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mobile-tab="settings">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: ADD FRIEND / NEW CHAT BY USERNAME                            -->
+  <!-- =================================================================== -->
+  <div id="add-chat-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-chat-title">
+    <div class="modal-card">
+      <header class="modal-header">
+        <h3 id="add-chat-title">New Private Chat</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close="add-chat-modal" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <form id="form-add-by-username" class="inline-add-form">
+          <div class="prefix-input flex-1">
+            <span>@</span>
+            <input id="add-username-input" type="text" placeholder="Enter friend's username (e.g. alex)" autocomplete="off" />
+          </div>
+          <button type="submit" class="btn-primary">Chat</button>
+        </form>
+        <div id="user-search-results" class="search-results"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: CONTACT INFO                                                 -->
+  <!-- =================================================================== -->
+  <div id="contact-info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="contact-info-title">
+    <div class="modal-card modal-sm">
+      <header class="modal-header">
+        <h3 id="contact-info-title">Contact Info</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close="contact-info-modal" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body contact-info-body">
+        <div id="contact-info-avatar" class="avatar avatar-lg">A</div>
+        <h4 id="contact-info-name">Name</h4>
+        <p id="contact-info-username" class="muted">@username</p>
+        <p id="contact-info-status" class="contact-status">Offline</p>
+        <div class="about-box">
+          <span class="about-label">About</span>
+          <p id="contact-info-about">Hey there! I am using KODE Chat.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: SUPABASE SETUP                                               -->
+  <!-- =================================================================== -->
+  <div id="supabase-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="supabase-title">
+    <div class="modal-card">
+      <header class="modal-header">
+        <h3 id="supabase-title">Connect Your Supabase Project</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close="supabase-modal" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <p class="muted-sm">
+          1. Run <code>supabase_schema.sql</code> in your Supabase SQL Editor.<br />
+          2. In Supabase Auth &rarr; Providers &rarr; Email, turn <strong>Confirm email</strong> OFF for instant sign-up.<br />
+          3. Paste your Project URL and Anon Key below (or in <code>config.js</code>).
+        </p>
+        <form id="form-supabase-config" class="stack-form">
+          <div class="field">
+            <label for="cfg-supabase-url">Supabase Project URL</label>
+            <input id="cfg-supabase-url" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co" />
+          </div>
+          <div class="field">
+            <label for="cfg-supabase-key">Supabase Anon (Public) Key</label>
+            <input id="cfg-supabase-key" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+          </div>
+          <div class="modal-actions">
+            <button type="button" id="btn-reset-demo" class="btn-secondary">Use Demo Mode</button>
+            <button type="submit" class="btn-primary">Save &amp; Connect</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: CREATE GROUP                                                 -->
+  <!-- =================================================================== -->
+  <div id="create-group-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="create-group-title">
+    <div class="modal-card">
+      <header class="modal-header">
+        <h3 id="create-group-title">New Group</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close="create-group-modal" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <div class="field">
+          <label for="group-name-input">Group Name</label>
+          <input id="group-name-input" type="text" maxlength="60" placeholder="e.g. Weekend Plans" />
+        </div>
+        <div class="field">
+          <label>Add Members</label>
+          <div id="group-member-picker" class="group-member-picker"></div>
+        </div>
+        <div id="group-create-error" class="auth-alert hidden" role="alert"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary modal-close" data-close="create-group-modal">Cancel</button>
+          <button type="button" id="btn-create-group" class="btn-primary">Create Group</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: GROUP INFO                                                   -->
+  <!-- =================================================================== -->
+  <div id="group-info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="group-info-title">
+    <div class="modal-card modal-sm">
+      <header class="modal-header">
+        <h3 id="group-info-title">Group Info</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close="group-info-modal" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body group-info-body">
+        <div id="group-info-avatar" class="avatar avatar-lg">G</div>
+        <h4 id="group-info-name">Group</h4>
+        <p id="group-info-meta" class="muted">0 members</p>
+        <div class="group-member-list" id="group-info-members"></div>
+        <button type="button" id="btn-leave-group" class="btn-danger btn-full">Leave Group</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MESSAGE ACTION MENU                                                 -->
+  <!-- =================================================================== -->
+  <div id="message-menu" class="message-menu hidden" role="menu" aria-label="Message actions">
+    <div id="message-menu-reactions" class="message-menu-reactions" role="group" aria-label="React to message"></div>
+    <button type="button" class="message-menu-item" data-message-action="reply" role="menuitem">Reply</button>
+    <button type="button" class="message-menu-item" data-message-action="copy" role="menuitem">Copy text</button>
+    <button type="button" class="message-menu-item" data-message-action="edit" role="menuitem">Edit</button>
+    <button type="button" class="message-menu-item danger" data-message-action="delete" role="menuitem">Delete</button>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- OVERLAY: MEDIA LIGHTBOX                                             -->
+  <!-- =================================================================== -->
+  <div id="media-lightbox" class="media-lightbox hidden" role="dialog" aria-modal="true" aria-label="Attachment preview">
+    <button type="button" id="btn-close-lightbox" class="lightbox-close" aria-label="Close preview">&times;</button>
+    <img id="lightbox-image" alt="Attachment preview" />
+  </div>
+
+  <script src="config.js"></script>
+  <script src="backend.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
